@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#11131b">
+<title>UMBRA — La cueva olvidada</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+:root{color-scheme:dark;--ink:#f4ead7;--muted:#a59b91;--gold:#e5b66d;--bg:#11131b}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 0%,#34303a 0,#171922 48%,#0d0f15 100%);color:var(--ink);font-family:'Space Grotesk',sans-serif;display:grid;place-items:center;padding:24px}
+.shell{width:min(100%,1040px)}header{display:flex;justify-content:space-between;align-items:end;margin:0 0 16px;gap:16px}.eyebrow{font:11px 'DM Mono',monospace;letter-spacing:.24em;color:var(--gold)}h1{font-size:clamp(28px,5vw,46px);letter-spacing:.08em;margin:5px 0 0;font-weight:600}.subtitle{color:var(--muted);font-size:13px;margin-top:5px}.chip{border:1px solid #625746;border-radius:99px;padding:8px 13px;color:#e5c998;font:11px 'DM Mono',monospace;white-space:nowrap}
+.game-frame{background:#090b11;border:1px solid #50483e;border-radius:15px;padding:9px;box-shadow:0 28px 90px #0009,inset 0 1px #ffffff12}.screen{position:relative;overflow:hidden;border-radius:9px;background:#151722}canvas{display:block;width:100%;height:auto;aspect-ratio:16/9;image-rendering:pixelated}.hud{position:absolute;inset:15px 18px auto;display:flex;justify-content:space-between;pointer-events:none;font:11px 'DM Mono',monospace;letter-spacing:.1em;color:#e9dfcc;text-shadow:0 2px 5px #000}.hud span{background:#10131bc9;padding:7px 10px;border:1px solid #ffffff20;border-radius:5px}.overlay{position:absolute;inset:0;display:grid;place-items:center;background:#080a10b9;backdrop-filter:blur(4px);text-align:center;padding:20px}.panel{max-width:430px}.panel h2{font-size:clamp(26px,5vw,42px);letter-spacing:.08em;margin:0 0 8px}.panel p{color:#c4b8a6;line-height:1.6;font-size:14px}.primary{border:0;background:var(--gold);color:#21180e;padding:12px 23px;border-radius:5px;font:700 12px 'DM Mono',monospace;letter-spacing:.12em;cursor:pointer;margin-top:8px}.primary:hover{background:#f4cc8b}.hidden{display:none!important}.below{display:flex;justify-content:space-between;gap:18px;align-items:center;margin:14px 2px 0;color:var(--muted);font-size:12px}.keys{display:flex;gap:7px;align-items:center;flex-wrap:wrap}kbd{font:11px 'DM Mono',monospace;color:#e8d6b8;border:1px solid #665b4c;background:#24232a;border-radius:4px;padding:5px 8px}.mobile{display:none;gap:10px}.mobile button{background:#24232a;color:#eee;border:1px solid #655b4e;border-radius:8px;padding:13px 18px;font-size:18px;touch-action:none}@media(max-width:620px){body{padding:14px}.below{align-items:flex-start;flex-direction:column}.mobile{display:flex}.chip{display:none}header{align-items:start}}
+</style>
+</head>
+<body><main class="shell">
+<header><div><div class="eyebrow">UMBRA / EXPEDICIÓN 001</div><h1>LA CUEVA OLVIDADA</h1><div class="subtitle">Un pequeño viaje bajo la montaña.</div></div><div class="chip">NIVEL 01 · 1 JUGADOR</div></header>
+<section class="game-frame"><div class="screen"><canvas id="game" width="960" height="540" aria-label="Juego de plataformas La cueva olvidada"></canvas>
+<div class="hud"><span id="status">NIVEL 01 · EXPLORACIÓN</span><span id="gems">✦ 0 / 5</span></div>
+<div class="overlay" id="start"><div class="panel"><div class="eyebrow">EL ECO TE LLAMA</div><h2>DESPIERTA, EXPLORADOR</h2><p>Salta entre las plataformas, recoge los cinco cristales y encuentra la puerta antigua al final de la cueva.</p><button class="primary" id="play">ENTRAR EN LA CUEVA</button></div></div>
+<div class="overlay hidden" id="finish"><div class="panel"><div class="eyebrow">NIVEL COMPLETADO</div><h2>¡LO CONSEGUISTE!</h2><p>Has encontrado la salida de la cueva y reunido todos los cristales. La aventura continúa…</p><button class="primary" id="again">VOLVER A JUGAR</button></div></div>
+<div class="overlay hidden" id="gameover"><div class="panel"><div class="eyebrow">EL CAMINO SIGUE</div><h2>¡UN INTENTO MÁS!</h2><p>La cueva es profunda. Vuelve a intentarlo y alcanza la salida.</p><button class="primary" id="retry">REINTENTAR</button></div></div>
+</div></section>
+<div class="below"><div class="keys"><span>MOVER</span><kbd>A</kbd><kbd>D</kbd><kbd>←</kbd><kbd>→</kbd><span style="margin-left:8px">SALTAR</span><kbd>W</kbd><kbd>↑</kbd><kbd>ESPACIO</kbd></div><div>Recoge ✦ cristales · Evita los huecos</div><div class="mobile"><button id="left" aria-label="Mover a la izquierda">←</button><button id="jump" aria-label="Saltar">↑</button><button id="right" aria-label="Mover a la derecha">→</button></div></div>
+</main>
+<script>
+(()=>{
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d'),W=960,H=540;
+const ui={start:document.getElementById('start'),finish:document.getElementById('finish'),over:document.getElementById('gameover'),gems:document.getElementById('gems'),status:document.getElementById('status')};
+const platforms=[{x:0,y:470,w:250,h:90},{x:300,y:420,w:145,h:24},{x:495,y:365,w:135,h:24},{x:680,y:420,w:125,h:24},{x:855,y:470,w:220,h:90},{x:1100,y:410,w:150,h:24},{x:1310,y:350,w:140,h:24},{x:1510,y:420,w:150,h:24},{x:1720,y:470,w:250,h:90}];
+const crystals=[{x:365,y:380},{x:550,y:325},{x:735,y:380},{x:1155,y:370},{x:1375,y:310}];
+const player={x:55,y:410,w:27,h:43,vx:0,vy:0,ground:false};
+const keys={};let camera=0,collected=new Set(),active=false,won=false,last=0;
+function reset(){player.x=55;player.y=410;player.vx=player.vy=0;camera=0;collected.clear();won=false;active=true;ui.start.classList.add('hidden');ui.finish.classList.add('hidden');ui.over.classList.add('hidden');updateHud()}
+function updateHud(){ui.gems.textContent='✦ '+collected.size+' / 5';ui.status.textContent='NIVEL 01 · '+(won?'COMPLETADO':'EXPLORACIÓN')}
+function down(e){keys[e.key.toLowerCase()]=true;if([' ','arrowup','arrowleft','arrowright'].includes(e.key.toLowerCase()))e.preventDefault()}
+function up(e){keys[e.key.toLowerCase()]=false}
+addEventListener('keydown',down);addEventListener('keyup',up);
+function bind(id,key){const el=document.getElementById(id);el.addEventListener('pointerdown',e=>{e.preventDefault();keys[key]=true});['pointerup','pointerleave','pointercancel'].forEach(ev=>el.addEventListener(ev,()=>keys[key]=false))}
+bind('left','a');bind('right','d');bind('jump',' ');
+document.getElementById('play').onclick=reset;document.getElementById('again').onclick=reset;document.getElementById('retry').onclick=reset;
+function cave(){let g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#171b2b');g.addColorStop(.65,'#282638');g.addColorStop(1,'#11131c');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+for(let i=0;i<18;i++){let x=((i*173-camera*.22)%(W+180)+W+180)%(W+180)-50;ctx.fillStyle=i%2?'#29293a':'#323044';ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x+38,0);ctx.lineTo(x+12,55+(i%4)*19);ctx.lineTo(x-15,30);ctx.fill()}
+for(let i=0;i<28;i++){let x=((i*127-camera*.12)%(W+80)+W+80)%(W+80)-20,y=90+(i*71)%280;ctx.fillStyle='#b9a2c0';ctx.globalAlpha=.13;ctx.beginPath();ctx.arc(x,y,1.5+(i%3),0,Math.PI*2);ctx.fill()}ctx.globalAlpha=1;
+}
+function drawPlatform(p){let x=p.x-camera;ctx.fillStyle='#494452';ctx.fillRect(x,p.y,p.w,p.h);ctx.fillStyle='#777080';ctx.fillRect(x,p.y,p.w,5);ctx.fillStyle='#292735';for(let i=0;i<p.w;i+=31)ctx.fillRect(x+i,p.y+12,12,3)}
+function draw(){ctx.save();cave();for(let i=0;i<12;i++){let x=((i*211-camera*.6)%(W+100)+W+100)%(W+100)-30;ctx.fillStyle='#494052';ctx.beginPath();ctx.moveTo(x,540);ctx.lineTo(x+30,490-(i%3)*15);ctx.lineTo(x+65,540);ctx.fill()}
+platforms.forEach(drawPlatform);
+crystals.forEach((c,i)=>{if(collected.has(i))return;let x=c.x-camera,y=c.y+Math.sin(Date.now()/240+i)*5;ctx.save();ctx.translate(x,y);ctx.rotate(Math.PI/4);ctx.fillStyle='#79e5df';ctx.shadowColor='#69d9d5';ctx.shadowBlur=18;ctx.fillRect(-8,-8,16,16);ctx.fillStyle='#d8ffff';ctx.fillRect(-3,-8,5,16);ctx.restore()});
+let doorX=1840-camera;ctx.fillStyle='#17131d';ctx.fillRect(doorX,390,52,80);ctx.strokeStyle='#c89b5c';ctx.lineWidth=5;ctx.strokeRect(doorX,390,52,80);ctx.fillStyle='#f3c878';ctx.beginPath();ctx.arc(doorX+39,432,4,0,Math.PI*2);ctx.fill();
+let px=player.x-camera;ctx.fillStyle='#0b0c12';ctx.fillRect(px+4,player.y+player.h-2,player.w,5);ctx.fillStyle='#d9b88b';ctx.fillRect(px+5,player.y+3,17,17);ctx.fillStyle='#252431';ctx.fillRect(px+3,player.y+19,22,18);ctx.fillStyle='#e7c68e';ctx.fillRect(px+7,player.y+8,3,3);ctx.fillRect(px+17,player.y+8,3,3);ctx.fillStyle='#bd8c62';ctx.fillRect(px+5,player.y+35,7,8);ctx.fillRect(px+17,player.y+35,7,8);ctx.fillStyle='#b3e4d7';ctx.fillRect(px+2,player.y+20,24,5);
+ctx.restore()}
+function tick(t){let dt=Math.min((t-last)/16.67||1,2);last=t;if(active&&!won){let left=keys.a||keys.arrowleft,right=keys.d||keys.arrowright,jump=keys[' ']||keys.w||keys.arrowup;player.vx=(right?3.5:0)-(left?3.5:0);player.x=Math.max(0,player.x+player.vx*dt);player.vy+=.48*dt;let oldY=player.y;player.y+=player.vy*dt;player.ground=false;if(jump&&player._jumpReady&&player.ground){}for(const p of platforms){if(player.x+player.w>p.x&&player.x<p.x+p.w&&oldY+player.h<=p.y+5&&player.y+player.h>=p.y&&player.vy>=0){player.y=p.y-player.h;player.vy=0;player.ground=true}}
+if(player.ground)player._jumpReady=true;if(jump&&player._jumpReady&&player.ground){player.vy=-10.8;player.ground=false;player._jumpReady=false}
+crystals.forEach((c,i)=>{if(!collected.has(i)&&Math.abs(player.x+player.w/2-c.x)<22&&Math.abs(player.y+player.h/2-c.y)<30){collected.add(i);updateHud()}});
+if(player.y>H+40){active=false;ui.over.classList.remove('hidden')}
+if(player.x>1825&&collected.size===5){won=true;active=false;ui.finish.classList.remove('hidden');updateHud()}
+camera=Math.max(0,Math.min(1050,player.x-280))}
+draw();requestAnimationFrame(tick)}
+requestAnimationFrame(tick);
+})();
+</script></body></html>
